@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SST Pro - Sistema Integrado de Gestão de Segurança do Trabalho</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
     @media print {
       .no-print { display: none !important; }
@@ -47,7 +49,7 @@
           📂 Carregar Backup
           <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
         </label>
-        <button onclick="gerarRelatorioExecutivoPDF()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-2 rounded-lg font-bold shadow transition">
+        <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-2 rounded-lg font-bold shadow transition">
           📄 Relatório Executivo (PDF)
         </button>
       </div>
@@ -91,12 +93,12 @@
         <div>
           <label class="block text-slate-400 mb-1">Alerta Vencimento & HHT</label>
           <div class="flex gap-1">
-            <select id="cfgAlertaDias" onchange="saveConfig()" title="Antecedência de alerta" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-white">
+            <select id="cfgAlertaDias" onchange="saveConfig(); renderAll();" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-white">
               <option value="30">30 dias</option>
               <option value="60" selected>60 dias</option>
               <option value="90">90 dias</option>
             </select>
-            <input type="number" id="cfgHht" oninput="saveConfig()" placeholder="HHT Mês" title="Horas-Homem Trabalhadas" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-white" />
+            <input type="number" id="cfgHht" oninput="saveConfig(); renderDashboard();" placeholder="HHT Mês" class="w-1/2 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-white" />
           </div>
         </div>
       </div>
@@ -120,33 +122,37 @@
     </nav>
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main class="max-w-7xl mx-auto px-4 py-6 no-print">
-
-    <!-- ABA 1: DASHBOARD & NRs DO SEGMENTO -->
-    <section id="tab-dashboard" class="tab-content space-y-6">
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4" id="kpiCards"></div>
-
-      <!-- ALERTAS DE VENCIMENTO -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-slate-800 flex items-center gap-2">🚨 Central de Alertas de Vencimento (<span id="lblAlertaDias">60</span> dias)</h2>
-          <span class="text-xs text-slate-500">ASOs, Treinamentos, CAs de EPI e Extintores</span>
+  <!-- CABEÇALHO EXCLUSIVO DE IMPRESSÃO -->
+  <div class="print-only p-6 border-b-2 border-slate-800 mb-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div id="printLogoBox" class="w-16 h-16 flex items-center justify-center"></div>
+        <div>
+          <h1 class="text-xl font-bold uppercase">Relatório Executivo de Gestão de SST</h1>
+          <p id="printEmpresaInfo" class="text-sm text-slate-700"></p>
+          <p id="printTstInfo" class="text-xs text-slate-600"></p>
         </div>
-        <div id="alertasContainer" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
       </div>
+      <div class="text-right text-xs">
+        <p class="font-bold">Emissão: <span id="printDataEmissao"></span></p>
+        <p>Conformidade Legal: Portaria MTP / NRs</p>
+      </div>
+    </div>
+  </div>
 
-      <!-- MATRIZ DINÂMICA DE NRs POR SEGMENTO + CHECKLIST -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="font-bold text-slate-800">📋 Matriz de Normas Regulamentadoras — <span id="lblSegmentoAtual" class="text-emerald-700"></span></h2>
-            <p class="text-xs text-slate-500">Clique em uma NR específica abaixo para preencher o checklist rápido de auditoria em campo.</p>
-          </div>
-          <div class="text-right">
-            <span class="text-xs text-slate-500">Aderência Média NRs:</span>
-            <span id="lblAderenciaGeral" class="ml-1 font-bold text-emerald-700 text-sm">100%</span>
-          </div>
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ABA 1: DASHBOARD & NRS -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 card-print">
+          <p class="text-xs text-slate-500 font-medium">APRs / PTs Ativas</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1" id="kpiAprPt">0</p>
         </div>
-        <div id="nrsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4"></div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 card-print">
+          <p class="text-xs text-slate-500 font-medium">DDS Realizados</p>
+          <p class="text-2xl font-bold text-emerald-600 mt-1" id="kpiDds">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 card-print">
+          <p class="text-xs text-slate-500 font-medium">Itens a Vencer / Vencidos</p>
